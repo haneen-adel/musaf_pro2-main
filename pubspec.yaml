@@ -1,0 +1,37 @@
+name: musaf_pro
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^3.15.2
+  firebase_auth: ^5.7.0
+  cloud_firestore: ^5.6.12
+  # --- إضافة المكتبة المطلوبة هنا ---
+  firebase_messaging: 15.2.10 
+  cupertino_icons: ^1.0.8
+  url_launcher: ^6.3.2
+  emailjs: ^4.0.0
+  mailer: ^6.6.0
+  flutter_local_notifications: ^17.1.2
+  timezone: ^0.9.4
+  flutter_timezone: ^5.0.2
+  smooth_page_indicator: ^2.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  uses-material-design: true
+
+  # 🚀 تم إضافة وتعيين مسار مجلد الصور لشاشات السبلاش حقت روان هنا بدقة
+  assets:
+    - assets/images/

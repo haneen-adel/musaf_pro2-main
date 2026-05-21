@@ -5,6 +5,9 @@ import 'package:musaf_pro/screens/notifications_screen.dart';
 import 'package:musaf_pro/widgets/custom_button.dart';
 import 'package:musaf_pro/screens/settings_screen.dart';
 
+// 🚀 استيرادات الصفحات الجديدة
+import 'package:musaf_pro/screens/patient_sos_page.dart';
+import 'package:musaf_pro/screens/educational_library_page.dart'; 
 class PatientHomeScreen extends StatefulWidget {
   const PatientHomeScreen({super.key});
 
@@ -12,18 +15,40 @@ class PatientHomeScreen extends StatefulWidget {
   State<PatientHomeScreen> createState() => _PatientHomeScreenState();
 }
 
-class _PatientHomeScreenState extends State<PatientHomeScreen> {
+
+
+class _PatientHomeScreenState extends State<PatientHomeScreen>
+    with SingleTickerProviderStateMixin {
+      late AnimationController _sosController;
+      late Animation<double> _scaleAnimation;
+      late Animation<double> _shadowAnimation;
   int _currentIndex = 0;
-  final Color musafRed = const Color(0xFFB7131A); // الأحمر الأساسي لمسعف
-  final Color musafTeal = const Color(0xFF006D77); // الأخضر الطبي للمكتبة
+  final Color musafRed = const Color(0xFFB7131A);
+  final Color musafTeal = const Color(0xFF006D77);
 
   String _userName = '...';
+  
+  late Stream<int> _medsStream;
 
-  @override
-  void initState() {
-    super.initState();
-    _fetchUserName();
-  }
+    @override
+    void initState() {
+      super.initState();
+      _fetchUserName();
+      _medsStream = _getIncomingMedsCount(); 
+
+      _sosController = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 900),
+      )..repeat(reverse: true);
+
+      _scaleAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
+        CurvedAnimation(parent: _sosController, curve: Curves.easeInOut),
+      );
+
+      _shadowAnimation = Tween<double>(begin: 2, end: 12).animate(
+        CurvedAnimation(parent: _sosController, curve: Curves.easeInOut),
+      );
+    }
 
   Stream<int> _getIncomingMedsCount() {
     String? userId = FirebaseAuth.instance.currentUser?.uid;
@@ -93,17 +118,19 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final screenWidth = size.width;
+    final screenHeight = size.height;
+
     return Scaffold(
       backgroundColor: Colors.white,
-
-      // 1️⃣ البار العلوي (AppBar): الإشعارات فقط على اليسار وكلمة مسعف في النص
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         automaticallyImplyLeading: false,
         leading: Center(
           child: StreamBuilder<int>(
-            stream: _getIncomingMedsCount(),
+            stream: _medsStream, 
             builder: (context, snapshot) {
               int count = snapshot.data ?? 0;
               return Stack(
@@ -117,6 +144,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                     child: IconButton(
                       icon: const Icon(Icons.notifications_none_rounded),
                       color: Colors.black87,
+                      iconSize: 22, // 🎯 تم تصغير حجم الأيقونة
                       onPressed: () {
                         Navigator.push(
                           context,
@@ -138,14 +166,14 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                           shape: BoxShape.circle,
                         ),
                         constraints: const BoxConstraints(
-                          minWidth: 18,
-                          minHeight: 18,
+                          minWidth: 16, // 🎯 تصغير دائرة الإشعار
+                          minHeight: 16,
                         ),
                         child: Text(
                           '$count',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 10,
+                            fontSize: 9, // 🎯 تصغير رقم الإشعار ليتناسق مع الخط الجديد
                             fontWeight: FontWeight.bold,
                           ),
                           textAlign: TextAlign.center,
@@ -157,138 +185,188 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             },
           ),
         ),
-        title: Text(
+        title: const Text(
           'مُسعف',
           style: TextStyle(
-            fontSize: 22,
+            fontSize: 18, // 🎯 حجم ثابت ومناسب لخط المراعي العريض بالعناوين
             fontWeight: FontWeight.bold,
-            color: musafRed,
+            color: Color(0xFFB7131A),
           ),
         ),
         centerTitle: true,
       ),
 
-      // محتوى الشاشة الأصلي كامل
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: EdgeInsets.symmetric(
+            horizontal: screenWidth * 0.05,
+            vertical: screenHeight * 0.01,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
                 'أهلاً، $_userName',
                 style: const TextStyle(
-                  fontSize: 28,
+                  fontSize: 20, // 🎯 تصغير حجم نص الترحيب
                   fontWeight: FontWeight.bold,
                   color: Colors.black87,
                 ),
               ),
-              const SizedBox(height: 25),
+              SizedBox(height: screenHeight * 0.015),
 
               // --- 1. كارد القياسات الحيوية ---
               InkWell(
                 onTap: () => Navigator.pushNamed(context, '/health_vitals'),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(15),
                 child: Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.all(screenWidth * 0.035), // تقليل البادينغ لضغط الارتفاع
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.grey.shade200),
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Icon(Icons.arrow_back_ios, size: 18, color: musafRed),
-                      Row(
-                        children: [
-                          const Text(
-                            'تحديث القياسات الحيوية',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
+                      Icon(
+                        Icons.arrow_back_ios,
+                        size: 14, // 🎯 تصغير سهم الانتقال
+                        color: musafRed,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'تحديث القياسات الحيوية',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(
+                            fontSize: 14, // 🎯 تصغير خط الخيارات الفرعية
+                            fontWeight: FontWeight.bold,
                           ),
-                          const SizedBox(width: 15),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: musafRed.withOpacity(0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.monitor_heart_outlined,
-                              color: musafRed,
-                              size: 28,
-                            ),
-                          ),
-                        ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: musafRed.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.monitor_heart_outlined,
+                          color: musafRed,
+                          size: 20, // 🎯 تصغير الأيقونة الداخلية للقسم
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
 
-              const SizedBox(height: 20),
+              SizedBox(height: screenHeight * 0.015),
 
               // --- 2. كارد حالة الطوارئ (SOS) ---
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: musafRed.withOpacity(0.05),
-                  borderRadius: BorderRadius.circular(25),
-                  border: Border.all(color: musafRed.withOpacity(0.3)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          'حالة الطوارئ',
-                          style: TextStyle(
-                            color: musafRed,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Icon(Icons.warning_rounded, color: musafRed, size: 30),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'اضغط على الزر أدناه لطلب مساعدة فورية وتنبيه المرافقين.',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        color: Colors.black87,
-                        fontSize: 14,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    CustomButton(
-                      text: 'طلب تدخل طارئ (SOS)',
-                      isPrimary: true,
-                      backgroundColor: musafRed,
-                      onPressed: () {},
-                    ),
-                  ],
-                ),
+// --- 2. كارد حالة الطوارئ (SOS) ---
+Container(
+  width: double.infinity,
+  padding: EdgeInsets.all(screenWidth * 0.04),
+  decoration: BoxDecoration(
+    color: musafRed.withOpacity(0.05),
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(color: musafRed.withOpacity(0.2)),
+  ),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+
+      // 🔺 العنوان
+      Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Text(
+            'حالة الطوارئ',
+            style: TextStyle(
+              color: musafRed,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Icon(
+            Icons.warning_rounded,
+            color: musafRed,
+            size: 20,
+          ),
+        ],
+      ),
+
+      const SizedBox(height: 6),
+
+      // 📝 الوصف
+      const Text(
+        'اضغط على الزر أدناه لطلب مساعدة فورية وتنبيه المرافقين.',
+        textAlign: TextAlign.right,
+        style: TextStyle(
+          color: Colors.black87,
+          fontSize: 12,
+          height: 1.4,
+        ),
+      ),
+
+      const SizedBox(height: 12),
+
+      // 🚨 زر SOS مع أنيميشن (Pulse + Glow)
+      AnimatedBuilder(
+        animation: _sosController,
+        builder: (context, child) {
+          return Transform.scale(
+            scale: 1.0 + (_scaleAnimation.value - 1.0),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+
+                // 🔴 Glow متحرك
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.red.withOpacity(0.35),
+                    blurRadius: _shadowAnimation.value,
+                    spreadRadius: 2,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
+              child: child,
+            ),
+          );
+        },
 
-              const SizedBox(height: 20),
+        child: CustomButton(
+          text: 'طلب تدخل طارئ (SOS)',
+          isPrimary: true,
+          backgroundColor: musafRed,
 
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const PatientSOSPage(),
+              ),
+            );
+          },
+        ),
+      ),
+    ],
+  ),
+),
+
+SizedBox(height: screenHeight * 0.015),
               // --- 3. كارد المكتبة التعليمية ---
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.all(screenWidth * 0.04),
                 decoration: BoxDecoration(
                   color: const Color(0xFFEDF4F4),
-                  borderRadius: BorderRadius.circular(25),
-                  border: Border.all(color: musafTeal.withOpacity(0.2)),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: musafTeal.withOpacity(0.15)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -300,13 +378,13 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                           'المكتبة التعليمية',
                           style: TextStyle(
                             color: musafTeal,
-                            fontSize: 22,
+                            fontSize: 15, // 🎯 تصغير عنوان كارد المكتبة
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.all(6),
+                          padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
                             color: musafTeal.withOpacity(0.1),
                             shape: BoxShape.circle,
@@ -314,71 +392,82 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                           child: Icon(
                             Icons.menu_book_rounded,
                             color: musafTeal,
-                            size: 24,
+                            size: 18, // 🎯 تصغير أيقونة الكتاب
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
                     const Text(
                       'تصفح المقالات والإرشادات الطبية الموثوقة لحياة صحية أفضل لك ولمن تحب.',
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         color: Colors.black87,
-                        fontSize: 14,
-                        height: 1.5,
+                        fontSize: 12, // 🎯 تصغير الوصف المكتوب لحجم متناسق
+                        height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                     CustomButton(
                       text: 'تصفح المكتبة',
                       isPrimary: true,
                       backgroundColor: musafTeal,
-                      onPressed: () {},
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const EducationalLibraryPage(),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 30),
+              SizedBox(height: screenHeight * 0.015),
             ],
           ),
         ),
       ),
 
-      // 2️⃣ زر الكاميرا البارز والمنحوت في منتصف الناف بار تماماً (FAB)
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          debugPrint("فتح الكاميرا للمسح الذكي");
-        },
-        backgroundColor: musafRed,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.camera_alt, color: Colors.white, size: 28),
+      floatingActionButton: SizedBox(
+        width: 55, // 🎯 تحجيم محيط زر الكاميرا الدائري ليتناسق بصرياً
+        height: 55,
+        child: FloatingActionButton(
+          onPressed: () {
+            debugPrint("فتح الكاميرا للمسح الذكي");
+          },
+          backgroundColor: musafRed,
+          shape: const CircleBorder(),
+          child: const Icon(
+            Icons.camera_alt,
+            color: Colors.white,
+            size: 24, // 🎯 تصغير أيقونة الكاميرا لمنع الخروج عن الإطار
+          ),
+        ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
 
-      // 3️⃣ الناف بار السفلي المرتب: 4 أزرار موزعة بمسافات متساوية
       bottomNavigationBar: BottomAppBar(
         shape: const CircularNotchedRectangle(),
-        notchMargin: 8.0, // كبرت القوس شوي عشان الكاميرا ترتاح
+        notchMargin: 6.0,
         color: Colors.white,
-        elevation: 15,
+        elevation: 10,
         child: SizedBox(
-          height: 65, // رفعته شوي عشان الأيقونات تاخذ مساحتها
+          height: 60,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // الجهة اليسرى: أطبائي + الإعدادات
+              // ↙️ الجانب الأيسر (تم تعديل الترتيب لتصبح الإعدادات في الزاوية)
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _buildNavItem(Icons.favorite_border_rounded, 'أطبائي', 2),
                     _buildNavItem(
                       Icons.settings,
                       'إعدادات',
                       3,
                       onTap: () {
-                        // 🎯 تم إضافة كود الانتقال الفعلي لشاشة الإعدادات
                         Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -387,14 +476,18 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                         );
                       },
                     ),
+                    _buildNavItem(
+                      Icons.favorite_border_rounded,
+                      'أطبائي',
+                      2,
+                    ),
                   ],
                 ),
               ),
-
-              // مساحة محجوزة في المنتصف عشان الكاميرا ما تغطي على الأيقونات
-              const SizedBox(width: 48),
-
-              // الجهة اليمنى: الأدوية + الرئيسية
+              
+              const SizedBox(width: 40), // مسافة مخصصة لزر الكاميرا المعلق
+              
+              // ↘️ الجانب الأيمن
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -405,7 +498,12 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       1,
                       onTap: () => Navigator.pushNamed(context, '/medications'),
                     ),
-                    _buildNavItem(Icons.home, 'الرئيسية', 0, isActive: true),
+                    _buildNavItem(
+                      Icons.home,
+                      'الرئيسية',
+                      0,
+                      isActive: true,
+                    ),
                   ],
                 ),
               ),
@@ -416,7 +514,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     );
   }
 
-  // دالة بناء الأزرار بشكل متناسق وموزون
   Widget _buildNavItem(
     IconData icon,
     String label,
@@ -427,19 +524,19 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     Color itemColor = isActive ? musafRed : Colors.grey.shade600;
     return InkWell(
       onTap: onTap ?? () => setState(() => _currentIndex = index),
-      borderRadius: BorderRadius.circular(10), // لمسة ناعمة عند الضغط
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 4.0),
+        padding: const EdgeInsets.symmetric(horizontal: 2.0, vertical: 2.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: itemColor, size: 24), // كبرت الأيقونة شعرة
-            const SizedBox(height: 4),
+            Icon(icon, color: itemColor, size: 22), // 🎯 تثبيت حجم أيقونات الـ Navbar وتصغيرها
+            const SizedBox(height: 2),
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 10, // 🎯 تصغير نصوص شريط التنقل السفلي بدقة ليناسب عرض الشاشات الصغيرة
                 color: itemColor,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
               ),

@@ -42,6 +42,13 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'مُسعف',
+      
+      // 🎨 هنا تم تحديد خط المراعي ليكون الخط الافتراضي لكل نصوص التطبيق
+      theme: ThemeData(
+        fontFamily: 'Almarai',
+        primarySwatch: Colors.red,
+        scaffoldBackgroundColor: Colors.white,
+      ),
 
       // 🎯 البوابة الجديدة اللي بتعرض السبلاش فوراً وتخفي الشاشة البيضاء
       home: const AppInitGate(),
@@ -100,7 +107,7 @@ class _AppInitGateState extends State<AppInitGate> {
           return const SplashScreen();
         }
 
-        // 🎯 إذا خلص تحميل الخدمات، ننتقل لبوابة فحص الحساب
+        // 🎯 إذا خلص تحميل الخدمات، ننتخل لبوابة فحص الحساب
         return const AuthGate();
       },
     );
